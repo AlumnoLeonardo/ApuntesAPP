@@ -65,7 +65,7 @@
 
             <Button
                 android:id="@+id/btnExportarWord"
-                android:text="Exportar a Word (.docx)"
+                android:text="Descargar Word"
                 android:backgroundTint="#00A86B"
                 android:textColor="@android:color/white"
                 android:layout_marginTop="20dp"

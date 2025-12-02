@@ -1,7 +1,12 @@
 package com.example.apuntesapp;
 
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Environment;
+import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
 
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
@@ -10,31 +15,24 @@ import org.apache.poi.xwpf.usermodel.XWPFRun;
 import java.io.File;
 import java.io.FileOutputStream;
 
-/**
- * AyudanteExportarWord
- * Exporta una nota a un archivo Word (.docx)
- * usando Apache POI.
- */
 public class AyudanteExportarWord {
 
-    // --------------------------------------------------------------------
-    // CALLBACK
-    // --------------------------------------------------------------------
     public interface CallbackExportacion {
         void enExito(File archivoWord);
         void enError(String mensaje);
     }
 
-    // --------------------------------------------------------------------
-    // MÉTODO PRINCIPAL
-    // --------------------------------------------------------------------
-    public static void exportar(Context ctx, ModeloNota nota, CallbackExportacion callback) {
+    // ============================================================
+    // 1. EXPORTAR WORD A DOCUMENTS/APUNTESAPP
+    // ============================================================
+    public static void exportarAStoragePublico(Context ctx, ModeloNota nota,
+                                               CallbackExportacion callback) {
 
         try {
             // 1. Crear documento Word
             XWPFDocument documento = new XWPFDocument();
 
-            // Título
+            // TÍTULO
             XWPFParagraph titulo = documento.createParagraph();
             XWPFRun runTitulo = titulo.createRun();
             runTitulo.setBold(true);
@@ -42,17 +40,17 @@ public class AyudanteExportarWord {
             runTitulo.setText(nota.getTitulo());
             runTitulo.addBreak();
 
-            // Contenido
+            // CONTENIDO
             XWPFParagraph contenido = documento.createParagraph();
             XWPFRun runContenido = contenido.createRun();
             runContenido.setFontSize(14);
             runContenido.setText(nota.getContenidoTexto());
             runContenido.addBreak();
 
-            // Transcripción
-            if (nota.getTranscripcionAudio() != null && !nota.getTranscripcionAudio().isEmpty()) {
-                XWPFParagraph transcripcion = documento.createParagraph();
-                XWPFRun runTrans = transcripcion.createRun();
+            // TRANSCRIPCIÓN
+            if (nota.getTranscripcionAudio() != null) {
+                XWPFParagraph trans = documento.createParagraph();
+                XWPFRun runTrans = trans.createRun();
                 runTrans.setItalic(true);
                 runTrans.setFontSize(12);
                 runTrans.setText("Transcripción de audio:");
@@ -60,30 +58,58 @@ public class AyudanteExportarWord {
                 runTrans.setText(nota.getTranscripcionAudio());
             }
 
-            // 2. Crear archivo en almacenamiento interno
-            File dir = ctx.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
-            if (dir == null) {
-                dir = ctx.getFilesDir();
-            }
+            // 2. CARPETA PÚBLICA Documents/ApuntesAPP
+            File dirBase = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS);
+            File dirApp = new File(dirBase, "ApuntesAPP");
 
-            String nombreArchivo = "Nota_" + System.currentTimeMillis() + ".docx";
-            File archivoWord = new File(dir, nombreArchivo);
+            if (!dirApp.exists()) dirApp.mkdirs();
+
+            String nombre = "Nota_" + System.currentTimeMillis() + ".docx";
+            File archivoWord = new File(dirApp, nombre);
 
             FileOutputStream fos = new FileOutputStream(archivoWord);
             documento.write(fos);
             fos.close();
             documento.close();
 
-            // 3. Callback de éxito
-            if (callback != null) {
-                callback.enExito(archivoWord);
+            if (callback != null) callback.enExito(archivoWord);
+
+        } catch (Exception e) {
+            if (callback != null) callback.enError(e.getMessage());
+        }
+    }
+
+    // ============================================================
+    // 2. ABRIR ARCHIVO WORD AUTOMÁTICAMENTE
+    // ============================================================
+    public static void abrirWord(Context ctx, File archivoWord) {
+        try {
+            Uri uri = FileProvider.getUriForFile(
+                    ctx,
+                    "com.example.apuntesapp.fileprovider",
+                    archivoWord
+            );
+
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(uri,
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+            // Si existe una app que lo abra → abrir
+            if (intent.resolveActivity(ctx.getPackageManager()) != null) {
+                ctx.startActivity(intent);
+            } else {
+                Toast.makeText(ctx,
+                        "No hay aplicaciones instaladas para abrir .docx",
+                        Toast.LENGTH_LONG).show();
             }
 
         } catch (Exception e) {
-            e.printStackTrace();
-            if (callback != null) {
-                callback.enError("Error al generar Word: " + e.getMessage());
-            }
+            Toast.makeText(ctx,
+                    "Error al abrir Word: " + e.getMessage(),
+                    Toast.LENGTH_LONG).show();
         }
     }
 }

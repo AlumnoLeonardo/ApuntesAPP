@@ -32,25 +32,21 @@ public class DetalleNotaActivity extends AppCompatActivity {
     private static final int REQUEST_CAMARA = 2001;
     private File archivoFoto;
 
-    // Launcher moderno para abrir cámara
     private final ActivityResultLauncher<Intent> lanzadorCamara =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
 
                 if (result.getResultCode() == RESULT_OK) {
-
                     if (archivoFoto != null && archivoFoto.exists()) {
 
-                        // Cargar imagen a ImageView
-                        Bitmap img = BitmapFactory.decodeFile(archivoFoto.getAbsolutePath());
-                        binding.ivImagenNota.setImageBitmap(img);
+                        Bitmap foto = BitmapFactory.decodeFile(archivoFoto.getAbsolutePath());
+                        binding.ivImagenNota.setImageBitmap(foto);
 
-                        // Guardar ruta en la nota
                         notaActual.setRutaImagen(archivoFoto.getAbsolutePath());
                         notaActual.setFechaModificacion(String.valueOf(System.currentTimeMillis()));
 
                         repositorioNotas.actualizarNota(notaActual);
 
-                        Toast.makeText(this, "Imagen guardada correctamente", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Imagen guardada", Toast.LENGTH_SHORT).show();
                     }
                 }
             });
@@ -64,6 +60,7 @@ public class DetalleNotaActivity extends AppCompatActivity {
         repositorioNotas = new RepositorioNotas(this);
 
         idNota = getIntent().getLongExtra("idNota", -1);
+
         if (idNota == -1) {
             finish();
             return;
@@ -73,11 +70,7 @@ public class DetalleNotaActivity extends AppCompatActivity {
         configurarEventos();
     }
 
-    // ---------------------------------------------------------------------------
-    // CARGAR NOTA
-    // ---------------------------------------------------------------------------
     private void cargarNota() {
-
         notaActual = repositorioNotas.obtenerNotaPorId(idNota);
 
         if (notaActual == null) {
@@ -99,14 +92,11 @@ public class DetalleNotaActivity extends AppCompatActivity {
         }
     }
 
-    // ---------------------------------------------------------------------------
-    // EVENTOS DE BOTONES
-    // ---------------------------------------------------------------------------
     private void configurarEventos() {
 
         binding.btnTomarFoto.setOnClickListener(v -> pedirPermisoCamara());
 
-        binding.btnExportarWord.setOnClickListener(v -> exportarWord());
+        binding.btnExportarWord.setOnClickListener(v -> generarYDescargarWord());
 
         binding.btnEditarNota.setOnClickListener(v -> {
             Intent i = new Intent(this, EditarNotaActivity.class);
@@ -115,9 +105,6 @@ public class DetalleNotaActivity extends AppCompatActivity {
         });
     }
 
-    // ---------------------------------------------------------------------------
-    // PERMISOS DE CÁMARA
-    // ---------------------------------------------------------------------------
     private void pedirPermisoCamara() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -147,16 +134,13 @@ public class DetalleNotaActivity extends AppCompatActivity {
         }
     }
 
-    // ---------------------------------------------------------------------------
-    // ABRIR CÁMARA SI TIENE PERMISO
-    // ---------------------------------------------------------------------------
     private void abrirCamara() {
 
         try {
             archivoFoto = crearArchivoImagen();
 
             if (archivoFoto == null) {
-                Toast.makeText(this, "Error creando archivo para la foto", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Error creando archivo", Toast.LENGTH_SHORT).show();
                 return;
             }
 
@@ -169,18 +153,13 @@ public class DetalleNotaActivity extends AppCompatActivity {
             Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             intent.putExtra(MediaStore.EXTRA_OUTPUT, fotoUri);
 
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-
             lanzadorCamara.launch(intent);
 
         } catch (Exception e) {
-            e.printStackTrace();
             Toast.makeText(this, "Error al abrir cámara", Toast.LENGTH_SHORT).show();
         }
     }
 
-    // Crear archivo donde se guardará la foto
     private File crearArchivoImagen() {
 
         File dir = getExternalFilesDir("imagenes_notas");
@@ -189,23 +168,28 @@ public class DetalleNotaActivity extends AppCompatActivity {
         return new File(dir, "IMG_" + System.currentTimeMillis() + ".jpg");
     }
 
-    // ---------------------------------------------------------------------------
-    // EXPORTAR WORD
-    // ---------------------------------------------------------------------------
-    private void exportarWord() {
+    // ============================================================
+    // EXPORTAR WORD + ABRIR AUTOMÁTICO
+    // ============================================================
+    private void generarYDescargarWord() {
 
         if (notaActual == null) {
             Toast.makeText(this, "Error interno", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        AyudanteExportarWord.exportar(this, notaActual,
+        AyudanteExportarWord.exportarAStoragePublico(
+                this,
+                notaActual,
                 new AyudanteExportarWord.CallbackExportacion() {
                     @Override
-                    public void enExito(File archivoWord) {
+                    public void enExito(File archivo) {
                         Toast.makeText(DetalleNotaActivity.this,
-                                "Archivo Word generado:\n" + archivoWord.getAbsolutePath(),
+                                "Archivo guardado en Documents/ApuntesAPP",
                                 Toast.LENGTH_LONG).show();
+
+                        // ABRIR AUTOMÁTICAMENTE
+                        AyudanteExportarWord.abrirWord(DetalleNotaActivity.this, archivo);
                     }
 
                     @Override
@@ -214,6 +198,7 @@ public class DetalleNotaActivity extends AppCompatActivity {
                                 "Error: " + mensaje,
                                 Toast.LENGTH_SHORT).show();
                     }
-                });
+                }
+        );
     }
 }

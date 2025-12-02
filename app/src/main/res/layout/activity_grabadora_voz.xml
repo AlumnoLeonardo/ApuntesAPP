@@ -85,14 +85,13 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
-        android:text="Exportar a Word"
+        android:text="Descargar Word"
         android:textColor="@android:color/white"
         android:backgroundTint="#264653"
         app:layout_constraintTop_toBottomOf="@id/btnGuardarNota"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"/>
 
-    <!-- ⭐ NUEVO BOTÓN: TRADUCIR ⭐ -->
     <Button
         android:id="@+id/btnTraducir"
         android:layout_width="0dp"

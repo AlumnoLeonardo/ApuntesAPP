@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Permitir carpeta donde guardas fotos -->
+    <!-- Fotos -->
     <external-files-path
         name="imagenes_notas"
         path="imagenes_notas/" />
+
+    <!-- Archivos Word -->
+    <external-path
+        name="documentos_publicos"
+        path="Documents/ApuntesAPP/" />
 
 </paths>
