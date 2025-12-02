@@ -7,10 +7,6 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.apuntesapp.databinding.ActivityEditarNotaBinding;
 
-/**
- * EditarNotaActivity
- * Permite modificar título y contenido de una nota.
- */
 public class EditarNotaActivity extends AppCompatActivity {
 
     private ActivityEditarNotaBinding binding;
@@ -34,8 +30,7 @@ public class EditarNotaActivity extends AppCompatActivity {
         }
 
         cargarNota();
-
-        binding.btnGuardarCambios.setOnClickListener(v -> guardarCambios());
+        configurarBotones();
     }
 
     private void cargarNota() {
@@ -51,26 +46,35 @@ public class EditarNotaActivity extends AppCompatActivity {
         binding.etContenido.setText(notaActual.getContenidoTexto());
     }
 
-    private void guardarCambios() {
-        String nuevoTitulo = binding.etTitulo.getText().toString().trim();
-        String nuevoContenido = binding.etContenido.getText().toString().trim();
+    private void configurarBotones() {
 
-        if (nuevoTitulo.isEmpty()) {
-            Toast.makeText(this, "El título no puede estar vacío", Toast.LENGTH_SHORT).show();
-            return;
-        }
+        // GUARDAR CAMBIOS
+        binding.btnGuardarCambios.setOnClickListener(v -> {
 
-        notaActual.setTitulo(nuevoTitulo);
-        notaActual.setContenidoTexto(nuevoContenido);
-        notaActual.setFechaModificacion(String.valueOf(System.currentTimeMillis()));
+            String nuevoTitulo = binding.etTitulo.getText().toString().trim();
+            String nuevoContenido = binding.etContenido.getText().toString().trim();
 
-        int filas = repositorioNotas.actualizarNota(notaActual);
+            if (nuevoTitulo.isEmpty()) {
+                Toast.makeText(this, "El título no puede estar vacío", Toast.LENGTH_SHORT).show();
+                return;
+            }
 
-        if (filas > 0) {
-            Toast.makeText(this, "Nota actualizada correctamente", Toast.LENGTH_SHORT).show();
-            finish();
-        } else {
-            Toast.makeText(this, "Error al actualizar la nota", Toast.LENGTH_SHORT).show();
-        }
+            notaActual.setTitulo(nuevoTitulo);
+            notaActual.setContenidoTexto(nuevoContenido);
+            notaActual.setFechaModificacion(String.valueOf(System.currentTimeMillis()));
+
+            int filas = repositorioNotas.actualizarNota(notaActual);
+
+            if (filas > 0) {
+                Toast.makeText(this, "Nota actualizada correctamente", Toast.LENGTH_SHORT).show();
+                setResult(RESULT_OK); // Para refrescar DetalleNotaActivity
+                finish();
+            } else {
+                Toast.makeText(this, "Error al actualizar la nota", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        // CANCELAR
+        binding.btnCancelar.setOnClickListener(v -> finish());
     }
 }

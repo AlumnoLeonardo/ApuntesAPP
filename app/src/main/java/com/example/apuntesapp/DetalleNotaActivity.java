@@ -14,11 +14,12 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 
 import com.example.apuntesapp.databinding.ActivityDetalleNotaBinding;
 
 import java.io.File;
-import java.io.FileOutputStream;
 
 public class DetalleNotaActivity extends AppCompatActivity {
 
@@ -31,22 +32,25 @@ public class DetalleNotaActivity extends AppCompatActivity {
     private static final int REQUEST_CAMARA = 2001;
     private File archivoFoto;
 
-    // Lanzador para tomar foto
+    // Launcher moderno para abrir cámara
     private final ActivityResultLauncher<Intent> lanzadorCamara =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
 
                 if (result.getResultCode() == RESULT_OK) {
+
                     if (archivoFoto != null && archivoFoto.exists()) {
 
-                        Bitmap foto = BitmapFactory.decodeFile(archivoFoto.getAbsolutePath());
-                        binding.ivImagenNota.setImageBitmap(foto);
+                        // Cargar imagen a ImageView
+                        Bitmap img = BitmapFactory.decodeFile(archivoFoto.getAbsolutePath());
+                        binding.ivImagenNota.setImageBitmap(img);
 
+                        // Guardar ruta en la nota
                         notaActual.setRutaImagen(archivoFoto.getAbsolutePath());
                         notaActual.setFechaModificacion(String.valueOf(System.currentTimeMillis()));
 
                         repositorioNotas.actualizarNota(notaActual);
 
-                        Toast.makeText(this, "Imagen guardada", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Imagen guardada correctamente", Toast.LENGTH_SHORT).show();
                     }
                 }
             });
@@ -60,7 +64,6 @@ public class DetalleNotaActivity extends AppCompatActivity {
         repositorioNotas = new RepositorioNotas(this);
 
         idNota = getIntent().getLongExtra("idNota", -1);
-
         if (idNota == -1) {
             finish();
             return;
@@ -70,7 +73,11 @@ public class DetalleNotaActivity extends AppCompatActivity {
         configurarEventos();
     }
 
+    // ---------------------------------------------------------------------------
+    // CARGAR NOTA
+    // ---------------------------------------------------------------------------
     private void cargarNota() {
+
         notaActual = repositorioNotas.obtenerNotaPorId(idNota);
 
         if (notaActual == null) {
@@ -83,7 +90,6 @@ public class DetalleNotaActivity extends AppCompatActivity {
         binding.tvContenidoNota.setText(notaActual.getContenidoTexto());
         binding.tvTranscripcionNota.setText(notaActual.getTranscripcionAudio());
 
-        // cargar imagen
         if (notaActual.getRutaImagen() != null) {
             File imgFile = new File(notaActual.getRutaImagen());
             if (imgFile.exists()) {
@@ -93,6 +99,9 @@ public class DetalleNotaActivity extends AppCompatActivity {
         }
     }
 
+    // ---------------------------------------------------------------------------
+    // EVENTOS DE BOTONES
+    // ---------------------------------------------------------------------------
     private void configurarEventos() {
 
         binding.btnTomarFoto.setOnClickListener(v -> pedirPermisoCamara());
@@ -106,12 +115,11 @@ public class DetalleNotaActivity extends AppCompatActivity {
         });
     }
 
-    // --------------------------------------------------------------------
+    // ---------------------------------------------------------------------------
     // PERMISOS DE CÁMARA
-    // --------------------------------------------------------------------
-
+    // ---------------------------------------------------------------------------
     private void pedirPermisoCamara() {
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
                 != PackageManager.PERMISSION_GRANTED) {
 
             ActivityCompat.requestPermissions(this,
@@ -133,22 +141,36 @@ public class DetalleNotaActivity extends AppCompatActivity {
                 grantResults[0] == PackageManager.PERMISSION_GRANTED) {
 
             abrirCamara();
+
         } else {
             Toast.makeText(this, "Permiso de cámara denegado", Toast.LENGTH_SHORT).show();
         }
     }
 
-    // --------------------------------------------------------------------
-    // CÁMARA
-    // --------------------------------------------------------------------
-
+    // ---------------------------------------------------------------------------
+    // ABRIR CÁMARA SI TIENE PERMISO
+    // ---------------------------------------------------------------------------
     private void abrirCamara() {
 
         try {
             archivoFoto = crearArchivoImagen();
 
+            if (archivoFoto == null) {
+                Toast.makeText(this, "Error creando archivo para la foto", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            Uri fotoUri = FileProvider.getUriForFile(
+                    this,
+                    "com.example.apuntesapp.fileprovider",
+                    archivoFoto
+            );
+
             Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-            intent.putExtra(MediaStore.EXTRA_OUTPUT, Uri.fromFile(archivoFoto));
+            intent.putExtra(MediaStore.EXTRA_OUTPUT, fotoUri);
+
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
 
             lanzadorCamara.launch(intent);
 
@@ -158,6 +180,7 @@ public class DetalleNotaActivity extends AppCompatActivity {
         }
     }
 
+    // Crear archivo donde se guardará la foto
     private File crearArchivoImagen() {
 
         File dir = getExternalFilesDir("imagenes_notas");
@@ -166,10 +189,9 @@ public class DetalleNotaActivity extends AppCompatActivity {
         return new File(dir, "IMG_" + System.currentTimeMillis() + ".jpg");
     }
 
-    // --------------------------------------------------------------------
+    // ---------------------------------------------------------------------------
     // EXPORTAR WORD
-    // --------------------------------------------------------------------
-
+    // ---------------------------------------------------------------------------
     private void exportarWord() {
 
         if (notaActual == null) {
@@ -182,7 +204,7 @@ public class DetalleNotaActivity extends AppCompatActivity {
                     @Override
                     public void enExito(File archivoWord) {
                         Toast.makeText(DetalleNotaActivity.this,
-                                "Word generado:\n" + archivoWord.getAbsolutePath(),
+                                "Archivo Word generado:\n" + archivoWord.getAbsolutePath(),
                                 Toast.LENGTH_LONG).show();
                     }
 

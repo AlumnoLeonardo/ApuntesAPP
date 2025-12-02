@@ -9,10 +9,6 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.apuntesapp.databinding.ActivityInicioSesionBinding;
 
-/**
- * InicioSesionActivity
- * Pantalla de login de usuario.
- */
 public class InicioSesionActivity extends AppCompatActivity {
 
     private ActivityInicioSesionBinding binding;
@@ -27,15 +23,21 @@ public class InicioSesionActivity extends AppCompatActivity {
     }
 
     private void configurarEventos() {
+
+        // LOGIN normal
         binding.btnIniciarSesion.setOnClickListener(v -> intentarInicioSesion());
+
+        // Ir al registro
         binding.tvIrARegistro.setOnClickListener(v ->
                 startActivity(new Intent(this, RegistroUsuarioActivity.class)));
 
+        // Login con huella/rostro
         binding.btnBiometria.setOnClickListener(v ->
                 startActivity(new Intent(this, BiometriaActivity.class)));
     }
 
     private void intentarInicioSesion() {
+
         String email = binding.etCorreo.getText().toString().trim();
         String password = binding.etPassword.getText().toString().trim();
 
@@ -49,10 +51,11 @@ public class InicioSesionActivity extends AppCompatActivity {
             return;
         }
 
-        // TODO: implementar autenticación real (SQLite / SharedPreferences)
-        // Por ahora, simplemente permite entrar.
-        Toast.makeText(this, "Inicio de sesión exitoso (simulado)", Toast.LENGTH_SHORT).show();
-        startActivity(new Intent(this, PrincipalActivity.class));
+        // ----------- LOGIN SIMULADO (puedo conectarlo a SQLite si quieres) --------------
+        Toast.makeText(this, "Inicio de sesión exitoso", Toast.LENGTH_SHORT).show();
+
+        Intent i = new Intent(this, PrincipalActivity.class);
+        startActivity(i);
         finish();
     }
 }
