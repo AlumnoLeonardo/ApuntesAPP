@@ -9,168 +9,169 @@ import android.database.sqlite.SQLiteOpenHelper;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * RepositorioNotas
- * Encargado de todas las operaciones CRUD sobre la tabla de notas.
- */
 public class RepositorioNotas extends SQLiteOpenHelper {
 
-    private static final String NOMBRE_BD = "apuntesapp.db";
-    private static final int VERSION_BD = 1;
+    private static final String BD_NOMBRE = "apuntes.db";
+    private static final int BD_VERSION = 1;
 
-    public static final String TABLA_NOTAS = "notas";
+    private static final String TABLA = "notas";
 
-    public static final String COLUMNA_ID = "id";
-    public static final String COLUMNA_TITULO = "titulo";
-    public static final String COLUMNA_CONTENIDO_TEXTO = "contenidoTexto";
-    public static final String COLUMNA_RUTA_IMAGEN = "rutaImagen";
-    public static final String COLUMNA_RUTA_AUDIO = "rutaAudio";
-    public static final String COLUMNA_TRANSCRIPCION_AUDIO = "transcripcionAudio";
-    public static final String COLUMNA_FECHA_CREACION = "fechaCreacion";
-    public static final String COLUMNA_FECHA_MODIFICACION = "fechaModificacion";
-
-    private static final String SQL_CREAR_TABLA_NOTAS =
-            "CREATE TABLE " + TABLA_NOTAS + " (" +
-                    COLUMNA_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                    COLUMNA_TITULO + " TEXT NOT NULL, " +
-                    COLUMNA_CONTENIDO_TEXTO + " TEXT, " +
-                    COLUMNA_RUTA_IMAGEN + " TEXT, " +
-                    COLUMNA_RUTA_AUDIO + " TEXT, " +
-                    COLUMNA_TRANSCRIPCION_AUDIO + " TEXT, " +
-                    COLUMNA_FECHA_CREACION + " TEXT, " +
-                    COLUMNA_FECHA_MODIFICACION + " TEXT" +
-                    ");";
+    private static final String COL_ID = "id";
+    private static final String COL_TITULO = "titulo";
+    private static final String COL_CONTENIDO = "contenidoTexto";
+    private static final String COL_IMAGEN = "rutaImagen";
+    private static final String COL_AUDIO = "rutaAudio";
+    private static final String COL_TRANSCRIPCION = "transcripcionAudio";
+    private static final String COL_FECHA_CREACION = "fechaCreacion";
+    private static final String COL_FECHA_MODIFICACION = "fechaModificacion";
 
     public RepositorioNotas(Context context) {
-        super(context, NOMBRE_BD, null, VERSION_BD);
+        super(context, BD_NOMBRE, null, BD_VERSION);
     }
 
     @Override
     public void onCreate(SQLiteDatabase db) {
-        db.execSQL(SQL_CREAR_TABLA_NOTAS);
+        String sql = "CREATE TABLE " + TABLA + " ("
+                + COL_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + COL_TITULO + " TEXT NOT NULL, "
+                + COL_CONTENIDO + " TEXT, "
+                + COL_IMAGEN + " TEXT, "
+                + COL_AUDIO + " TEXT, "
+                + COL_TRANSCRIPCION + " TEXT, "
+                + COL_FECHA_CREACION + " TEXT, "
+                + COL_FECHA_MODIFICACION + " TEXT"
+                + ")";
+        db.execSQL(sql);
     }
 
     @Override
-    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + TABLA_NOTAS);
+    public void onUpgrade(SQLiteDatabase db, int o, int n) {
+        db.execSQL("DROP TABLE IF EXISTS " + TABLA);
         onCreate(db);
     }
 
-    // Crear nota
+    // =====================================================
+    // INSERTAR
+    // =====================================================
+    public long insertarNota(ModeloNota nota) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues values = new ContentValues();
+
+        values.put(COL_TITULO, nota.getTitulo());
+        values.put(COL_CONTENIDO, nota.getContenidoTexto());
+        values.put(COL_IMAGEN, nota.getRutaImagen());
+        values.put(COL_AUDIO, nota.getRutaAudio());
+        values.put(COL_TRANSCRIPCION, nota.getTranscripcionAudio());
+        values.put(COL_FECHA_CREACION, nota.getFechaCreacion());
+        values.put(COL_FECHA_MODIFICACION, nota.getFechaModificacion());
+
+        return db.insert(TABLA, null, values);
+    }
+
+    // Alias compatible
     public long crearNota(ModeloNota nota) {
-        SQLiteDatabase db = this.getWritableDatabase();
-        ContentValues valores = new ContentValues();
-        valores.put(COLUMNA_TITULO, nota.getTitulo());
-        valores.put(COLUMNA_CONTENIDO_TEXTO, nota.getContenidoTexto());
-        valores.put(COLUMNA_RUTA_IMAGEN, nota.getRutaImagen());
-        valores.put(COLUMNA_RUTA_AUDIO, nota.getRutaAudio());
-        valores.put(COLUMNA_TRANSCRIPCION_AUDIO, nota.getTranscripcionAudio());
-        valores.put(COLUMNA_FECHA_CREACION, nota.getFechaCreacion());
-        valores.put(COLUMNA_FECHA_MODIFICACION, nota.getFechaModificacion());
-
-        long idInsertado = db.insert(TABLA_NOTAS, null, valores);
-        db.close();
-        return idInsertado;
+        return insertarNota(nota);
     }
 
-    // Editar nota
-    public int editarNota(ModeloNota nota) {
-        SQLiteDatabase db = this.getWritableDatabase();
-        ContentValues valores = new ContentValues();
-        valores.put(COLUMNA_TITULO, nota.getTitulo());
-        valores.put(COLUMNA_CONTENIDO_TEXTO, nota.getContenidoTexto());
-        valores.put(COLUMNA_RUTA_IMAGEN, nota.getRutaImagen());
-        valores.put(COLUMNA_RUTA_AUDIO, nota.getRutaAudio());
-        valores.put(COLUMNA_TRANSCRIPCION_AUDIO, nota.getTranscripcionAudio());
-        valores.put(COLUMNA_FECHA_MODIFICACION, nota.getFechaModificacion());
-
-        int filasAfectadas = db.update(
-                TABLA_NOTAS,
-                valores,
-                COLUMNA_ID + " = ?",
-                new String[]{String.valueOf(nota.getId())}
-        );
-        db.close();
-        return filasAfectadas;
-    }
-
-    // Eliminar nota
-    public int eliminarNota(long idNota) {
-        SQLiteDatabase db = this.getWritableDatabase();
-        int filasEliminadas = db.delete(
-                TABLA_NOTAS,
-                COLUMNA_ID + " = ?",
-                new String[]{String.valueOf(idNota)}
-        );
-        db.close();
-        return filasEliminadas;
-    }
-
-    // Obtener una nota por ID
+    // =====================================================
+    // OBTENER UNA NOTA POR ID
+    // =====================================================
     public ModeloNota obtenerNotaPorId(long idNota) {
-        SQLiteDatabase db = this.getReadableDatabase();
-        Cursor cursor = db.query(
-                TABLA_NOTAS,
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        Cursor c = db.query(
+                TABLA,
                 null,
-                COLUMNA_ID + " = ?",
+                COL_ID + "=?",
                 new String[]{String.valueOf(idNota)},
                 null,
                 null,
                 null
         );
 
-        ModeloNota nota = null;
-        if (cursor != null && cursor.moveToFirst()) {
-            nota = cursorDesdeCursor(cursor);
+        if (c != null && c.moveToFirst()) {
+            ModeloNota n = new ModeloNota();
+
+            n.setId(c.getLong(c.getColumnIndexOrThrow(COL_ID)));
+            n.setTitulo(c.getString(c.getColumnIndexOrThrow(COL_TITULO)));
+            n.setContenidoTexto(c.getString(c.getColumnIndexOrThrow(COL_CONTENIDO)));
+            n.setRutaImagen(c.getString(c.getColumnIndexOrThrow(COL_IMAGEN)));
+            n.setRutaAudio(c.getString(c.getColumnIndexOrThrow(COL_AUDIO)));
+            n.setTranscripcionAudio(c.getString(c.getColumnIndexOrThrow(COL_TRANSCRIPCION)));
+            n.setFechaCreacion(c.getString(c.getColumnIndexOrThrow(COL_FECHA_CREACION)));
+            n.setFechaModificacion(c.getString(c.getColumnIndexOrThrow(COL_FECHA_MODIFICACION)));
+
+            c.close();
+            return n;
         }
 
-        if (cursor != null) {
-            cursor.close();
-        }
-        db.close();
-        return nota;
+        return null;
     }
 
-    // Listar todas las notas
+    // =====================================================
+    // LISTAR TODAS LAS NOTAS
+    // =====================================================
     public List<ModeloNota> listarNotas() {
-        List<ModeloNota> listado = new ArrayList<>();
+        List<ModeloNota> lista = new ArrayList<>();
+        SQLiteDatabase db = getReadableDatabase();
 
-        SQLiteDatabase db = this.getReadableDatabase();
-        Cursor cursor = db.query(
-                TABLA_NOTAS,
-                null,
-                null,
-                null,
-                null,
-                null,
-                COLUMNA_FECHA_CREACION + " DESC"
-        );
+        Cursor c = db.query(TABLA, null, null, null, null, null,
+                COL_ID + " DESC");
 
-        if (cursor != null && cursor.moveToFirst()) {
-            do {
-                ModeloNota nota = cursorDesdeCursor(cursor);
-                listado.add(nota);
-            } while (cursor.moveToNext());
+        while (c.moveToNext()) {
+            ModeloNota n = new ModeloNota();
+
+            n.setId(c.getLong(c.getColumnIndexOrThrow(COL_ID)));
+            n.setTitulo(c.getString(c.getColumnIndexOrThrow(COL_TITULO)));
+            n.setContenidoTexto(c.getString(c.getColumnIndexOrThrow(COL_CONTENIDO)));
+            n.setRutaImagen(c.getString(c.getColumnIndexOrThrow(COL_IMAGEN)));
+            n.setRutaAudio(c.getString(c.getColumnIndexOrThrow(COL_AUDIO)));
+            n.setTranscripcionAudio(c.getString(c.getColumnIndexOrThrow(COL_TRANSCRIPCION)));
+            n.setFechaCreacion(c.getString(c.getColumnIndexOrThrow(COL_FECHA_CREACION)));
+            n.setFechaModificacion(c.getString(c.getColumnIndexOrThrow(COL_FECHA_MODIFICACION)));
+
+            lista.add(n);
         }
 
-        if (cursor != null) {
-            cursor.close();
-        }
-        db.close();
-        return listado;
+        c.close();
+        return lista;
     }
 
-    // Conversión Cursor → ModeloNota
-    private ModeloNota cursorDesdeCursor(Cursor cursor) {
-        ModeloNota nota = new ModeloNota();
-        nota.setId(cursor.getLong(cursor.getColumnIndexOrThrow(COLUMNA_ID)));
-        nota.setTitulo(cursor.getString(cursor.getColumnIndexOrThrow(COLUMNA_TITULO)));
-        nota.setContenidoTexto(cursor.getString(cursor.getColumnIndexOrThrow(COLUMNA_CONTENIDO_TEXTO)));
-        nota.setRutaImagen(cursor.getString(cursor.getColumnIndexOrThrow(COLUMNA_RUTA_IMAGEN)));
-        nota.setRutaAudio(cursor.getString(cursor.getColumnIndexOrThrow(COLUMNA_RUTA_AUDIO)));
-        nota.setTranscripcionAudio(cursor.getString(cursor.getColumnIndexOrThrow(COLUMNA_TRANSCRIPCION_AUDIO)));
-        nota.setFechaCreacion(cursor.getString(cursor.getColumnIndexOrThrow(COLUMNA_FECHA_CREACION)));
-        nota.setFechaModificacion(cursor.getString(cursor.getColumnIndexOrThrow(COLUMNA_FECHA_MODIFICACION)));
-        return nota;
+    // =====================================================
+    // ACTUALIZAR NOTA
+    // =====================================================
+    public int actualizarNota(ModeloNota nota) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues v = new ContentValues();
+
+        v.put(COL_TITULO, nota.getTitulo());
+        v.put(COL_CONTENIDO, nota.getContenidoTexto());
+        v.put(COL_IMAGEN, nota.getRutaImagen());
+        v.put(COL_AUDIO, nota.getRutaAudio());
+        v.put(COL_TRANSCRIPCION, nota.getTranscripcionAudio());
+        v.put(COL_FECHA_CREACION, nota.getFechaCreacion());
+        v.put(COL_FECHA_MODIFICACION, nota.getFechaModificacion());
+
+        return db.update(TABLA, v, COL_ID + "=?",
+                new String[]{String.valueOf(nota.getId())});
+    }
+
+    // =====================================================
+    // ELIMINAR UNA NOTA
+    // =====================================================
+    public int eliminarNota(long id) {
+        SQLiteDatabase db = getWritableDatabase();
+        return db.delete(TABLA, COL_ID + "=?", new String[]{String.valueOf(id)});
+    }
+
+    // =====================================================
+    // ELIMINAR TODAS LAS NOTAS
+    // =====================================================
+    public int eliminarTodas() {
+        SQLiteDatabase db = getWritableDatabase();
+        int total = db.delete(TABLA, null, null);  // borrar TODAS
+        db.close();
+        return total;
     }
 }

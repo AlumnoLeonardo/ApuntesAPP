@@ -6,40 +6,49 @@ import android.os.Looper;
 
 /**
  * AyudanteTranscripcionAudio
- * Simula la transcripción de un archivo de audio .3gp a texto.
- * En un futuro se puede conectar a un servicio real.
+ * Simula la transcripción de un archivo de audio.
+ * Más adelante se puede conectar a Google Speech-to-Text o WHISPER.
  */
 public class AyudanteTranscripcionAudio {
 
+    // ---------------------------------------------------------
+    // CALLBACK PARA ENTREGAR EL RESULTADO
+    // ---------------------------------------------------------
     public interface CallbackTranscripcion {
         void enTranscripcionCompleta(String textoTranscrito);
         void enError(String mensajeError);
     }
 
-    /**
-     * Simula la transcripción asíncrona.
-     *
-     * @param context    Contexto de la app
-     * @param rutaAudio  Ruta del archivo .3gp
-     * @param callback   Callback con el resultado
-     */
-    public static void transcribirAudioSimulado(Context context,
-                                                String rutaAudio,
-                                                CallbackTranscripcion callback) {
-        // Aquí podrías validar que el archivo exista, etc.
-        if (rutaAudio == null || rutaAudio.isEmpty()) {
-            if (callback != null) {
-                callback.enError("Ruta de audio vacía.");
+    // ---------------------------------------------------------
+    // MÉTODO PRINCIPAL (SIMULADO)
+    // ---------------------------------------------------------
+    public static void transcribirAudioSimulado(
+            Context ctx,
+            String rutaArchivoAudio,
+            CallbackTranscripcion callback
+    ) {
+        try {
+            if (rutaArchivoAudio == null || rutaArchivoAudio.isEmpty()) {
+                callback.enError("Ruta de audio no válida");
+                return;
             }
-            return;
-        }
 
-        // Simulación: esperamos 2 segundos y devolvemos un texto genérico.
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            if (callback != null) {
-                String textoFalso = "Transcripción simulada del archivo: " + rutaAudio;
+            // Simulación de procesamiento de 2 segundos
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+
+                // Genera texto falso para mostrar la transcripción
+                String textoFalso =
+                        "Transcripción simulada de audio.\n" +
+                                "Ruta: " + rutaArchivoAudio + "\n" +
+                                "Puedes reemplazar este módulo por transcripción real.";
+
                 callback.enTranscripcionCompleta(textoFalso);
-            }
-        }, 2000);
+
+            }, 2000);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            callback.enError("Error interno al transcribir");
+        }
     }
 }

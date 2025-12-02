@@ -17,13 +17,6 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-/**
- * GrabadoraVozActivity
- * - Graba audio con el micrófono
- * - Guarda archivo .3gp
- * - Muestra la duración
- * - Envía el audio a AyudanteTranscripcionAudio para obtener texto.
- */
 public class GrabadoraVozActivity extends AppCompatActivity {
 
     private static final int REQ_AUDIO = 2001;
@@ -34,16 +27,22 @@ public class GrabadoraVozActivity extends AppCompatActivity {
 
     private boolean grabando = false;
 
+    private RepositorioNotas repositorioNotas;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivityGrabadoraVozBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        configurarEventos();
+        repositorioNotas = new RepositorioNotas(this);
+
+        configurarBotones();
     }
 
-    private void configurarEventos() {
+    private void configurarBotones() {
+
+        // GRABAR / DETENER
         binding.btnGrabar.setOnClickListener(v -> {
             if (!grabando) {
                 iniciarGrabacionConPermiso();
@@ -52,6 +51,7 @@ public class GrabadoraVozActivity extends AppCompatActivity {
             }
         });
 
+        // TRANSCRIBIR
         binding.btnTranscribir.setOnClickListener(v -> {
             if (rutaArchivoAudio == null) {
                 Toast.makeText(this, "No hay audio grabado", Toast.LENGTH_SHORT).show();
@@ -59,7 +59,15 @@ public class GrabadoraVozActivity extends AppCompatActivity {
             }
             transcribirAudio();
         });
+
+        // GUARDAR NOTA
+        binding.btnGuardarNota.setOnClickListener(v -> guardarNotaDesdeTranscripcion());
+
+        // EXPORTAR A WORD
+        binding.btnExportarWord.setOnClickListener(v -> exportarTranscripcionAWord());
     }
+
+    // ===== GRABACIÓN =====
 
     private void iniciarGrabacionConPermiso() {
         if (!PermisosUtil.tienePermiso(this, Manifest.permission.RECORD_AUDIO)) {
@@ -91,7 +99,7 @@ public class GrabadoraVozActivity extends AppCompatActivity {
 
         } catch (IOException e) {
             e.printStackTrace();
-            Toast.makeText(this, "Error al iniciar la grabación", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Error al iniciar grabación", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -102,11 +110,13 @@ public class GrabadoraVozActivity extends AppCompatActivity {
                 mediaRecorder.release();
                 mediaRecorder = null;
             }
+
             grabando = false;
             binding.btnGrabar.setText("Grabar");
             binding.cronometro.stop();
 
             Toast.makeText(this, "Audio guardado:\n" + rutaArchivoAudio, Toast.LENGTH_LONG).show();
+
         } catch (RuntimeException e) {
             e.printStackTrace();
             Toast.makeText(this, "Grabación muy corta o error al detener", Toast.LENGTH_SHORT).show();
@@ -116,13 +126,17 @@ public class GrabadoraVozActivity extends AppCompatActivity {
     private String crearRutaArchivoAudio() {
         File dir = getExternalFilesDir(Environment.DIRECTORY_MUSIC);
         if (dir == null) dir = getFilesDir();
-        String timeStamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault())
-                .format(new Date());
+
+        String timeStamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
+
         File audioFile = new File(dir, "APUNTE_AUDIO_" + timeStamp + ".3gp");
         return audioFile.getAbsolutePath();
     }
 
+    // ===== TRANSCRIPCIÓN (simulada por ahora) =====
+
     private void transcribirAudio() {
+
         AyudanteTranscripcionAudio.transcribirAudioSimulado(
                 this,
                 rutaArchivoAudio,
@@ -134,21 +148,94 @@ public class GrabadoraVozActivity extends AppCompatActivity {
 
                     @Override
                     public void enError(String mensajeError) {
-                        Toast.makeText(GrabadoraVozActivity.this,
+                        Toast.makeText(
+                                GrabadoraVozActivity.this,
                                 "Error: " + mensajeError,
-                                Toast.LENGTH_SHORT).show();
+                                Toast.LENGTH_SHORT
+                        ).show();
                     }
                 }
         );
     }
 
+    // ===== GUARDAR NOTA =====
+
+    private void guardarNotaDesdeTranscripcion() {
+
+        String texto = binding.tvTranscripcion.getText().toString().trim();
+
+        if (texto.isEmpty()) {
+            Toast.makeText(this, "No hay texto para guardar", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String fecha = String.valueOf(System.currentTimeMillis());
+
+        ModeloNota nota = new ModeloNota();
+        nota.setTitulo("Nota de voz " + fecha);
+        nota.setContenidoTexto(texto);
+        nota.setTranscripcionAudio(texto);
+        nota.setRutaAudio(rutaArchivoAudio);
+        nota.setRutaImagen(null);
+        nota.setFechaCreacion(fecha);
+        nota.setFechaModificacion(fecha);
+
+        long id = repositorioNotas.insertarNota(nota);
+
+        Toast.makeText(this, "Nota guardada con ID " + id, Toast.LENGTH_LONG).show();
+    }
+
+    // ===== EXPORTAR WORD =====
+
+    private void exportarTranscripcionAWord() {
+
+        String texto = binding.tvTranscripcion.getText().toString().trim();
+
+        if (texto.isEmpty()) {
+            Toast.makeText(this, "No hay texto para exportar", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String fecha = String.valueOf(System.currentTimeMillis());
+
+        ModeloNota nota = new ModeloNota();
+        nota.setTitulo("Nota exportada");
+        nota.setContenidoTexto(texto);
+        nota.setTranscripcionAudio(texto);
+        nota.setFechaCreacion(fecha);
+        nota.setFechaModificacion(fecha);
+
+        AyudanteExportarWord.exportar(
+                this,
+                nota,
+                new AyudanteExportarWord.CallbackExportacion() {
+                    @Override
+                    public void enExito(File archivoWord) {
+                        Toast.makeText(
+                                GrabadoraVozActivity.this,
+                                "Archivo Word creado:\n" + archivoWord.getAbsolutePath(),
+                                Toast.LENGTH_LONG
+                        ).show();
+                    }
+
+                    @Override
+                    public void enError(String mensaje) {
+                        Toast.makeText(
+                                GrabadoraVozActivity.this,
+                                "Error: " + mensaje,
+                                Toast.LENGTH_SHORT
+                        ).show();
+                    }
+                }
+        );
+    }
+
+    // ===== PERMISOS =====
+
     @Override
-    public void onRequestPermissionsResult(
-            int requestCode,
-            String[] permissions,
-            int[] grantResults
-    ) {
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+
         if (requestCode == REQ_AUDIO) {
             if (PermisosUtil.todosLosPermisosConcedidos(grantResults)) {
                 iniciarGrabacion();

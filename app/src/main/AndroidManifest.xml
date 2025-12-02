@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.apuntesapp">
+
+    <!-- Permisos -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28"/>
+
+    <application
+        android:allowBackup="true"
+        android:label="ApuntesAPP"
+        android:icon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.AppCompat.Light.NoActionBar">
+
+        <!-- Activities sin intent-filter -->
+        <activity android:name=".RegistroUsuarioActivity" android:exported="false"/>
+        <activity android:name=".BiometriaActivity" android:exported="false"/>
+        <activity android:name=".PrincipalActivity" android:exported="false"/>
+        <activity android:name=".NuevaNotaActivity" android:exported="false"/>
+        <activity android:name=".EditarNotaActivity" android:exported="false"/>
+        <activity android:name=".NotasGuardadasActivity" android:exported="false"/>
+        <activity android:name=".GrabadoraVozActivity" android:exported="false"/>
+        <activity android:name=".DetalleNotaActivity" android:exported="false"/>
+        <activity android:name=".ConfiguracionActivity" android:exported="false"/>
+
+        <!-- ⭐ Activity con intent-filter (LAUNCHER) REQUIERE exported="true" -->
+        <activity
+            android:name=".InicioSesionActivity"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+
+        </activity>
+
+        <!-- FileProvider para cámara / imágenes -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="com.example.apuntesapp.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/provider_paths"/>
+        </provider>
+
+    </application>
+
+</manifest>
